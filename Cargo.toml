@@ -1,0 +1,12 @@
+[package]
+name = "cr8s"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+rocket = { version = "0.5", features = ["json"] }
+rocket_db_pools = { version = "0.1", features = ["diesel_postgres"] }
+diesel = { version = "2.1", features = ["postgres", "chrono"] }
+diesel-async = { version = "0.4", features = ["postgres", "deadpool"] }
+serde = "1.0"
+chrono = { version = "0.4", features = ["serde"] }

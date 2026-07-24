@@ -1,0 +1,65 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=app_db
+    command: ["postgres", "-c", "log_statement=all"]
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U postgres -d app_db
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:latest
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test:
+        - CMD
+        - redis-cli
+        - ping
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@postgres/app_db
+      - 'ROCKET_DATABASES={postgres={url="postgres://postgres:postgres@postgres/app_db"}}'
+      - REDIS_URL=redis://redis:6379
+      - RUST_LOG= debug
+    ports:
+      - 8000:8000
+    volumes:
+      - ./:/app/
+      - cargo_registry:/usr/local/cargo/registry
+      - cargo_traget:/app/target
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    init: true
+    tty: true
+    stdin_open: true
+    restart: unless-stopped
+volumes:
+  postgres_data:
+  redis_data:
+  cargo_registry:
+  cargo_traget:
