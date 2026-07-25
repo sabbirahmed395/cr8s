@@ -1,15 +1,10 @@
 use rocket::http::Status;
-use rocket::response::status::NoContent;
-use rocket::serde::json::Json;
 use rocket_db_pools::Connection;
-use rocket::serde::json::json;
-use rocket::serde::json::Value;
-use rocket::response::status::Custom;
-use crate::models::NewRustacean;
-use crate::models::Rustacean;
+use rocket::serde::json::{ json, Json, Value };
+use rocket::response::status::{ Custom, NoContent };
+use crate::models::{ NewRustacean, Rustacean };
 use crate::repositories::RustaceanRepository;
-
-use crate::DbConn;
+use crate::rocket_routes::DbConn;
 
 #[rocket::get("/rustaceans")]
 pub async fn get_rustaceans(mut db: Connection<DbConn>) -> Result<Value, Custom<Value>> {

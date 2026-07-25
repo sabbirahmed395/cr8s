@@ -24,16 +24,18 @@ pub struct NewRustacean {
     pub email: String,
 }
 
-#[derive(Debug, Queryable, Selectable, Serialize)]
+#[derive(Debug, Queryable, Selectable, Serialize, Deserialize)]
 #[diesel(table_name = crates)]
 #[diesel(check_for_backend(Pg))]
 pub struct Crate {
+    #[serde(skip_deserializing)]
     pub id: i32,
     pub rustacean_id: i32,
     pub name: String,
     pub code: String,
     pub version: Option<String>,
     pub description: Option<String>,
+    #[serde(skip_deserializing)]
     pub created_at: NaiveDateTime,
 }
 
