@@ -31,8 +31,8 @@ pub struct Crate {
     #[serde(skip_deserializing)]
     pub id: i32,
     pub rustacean_id: i32,
-    pub name: String,
     pub code: String,
+    pub name: String,
     pub version: Option<String>,
     pub description: Option<String>,
     #[serde(skip_deserializing)]
@@ -43,8 +43,8 @@ pub struct Crate {
 #[diesel(table_name = crates)]
 pub struct NewCrate {
     pub rustacean_id: i32,
-    pub name: String,
     pub code: String,
+    pub name: String,
     pub version: Option<String>,
     pub description: Option<String>,
 }
