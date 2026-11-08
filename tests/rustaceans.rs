@@ -1,125 +1,149 @@
-use reqwest::{ blocking::Client, StatusCode };
-use rocket::serde::json::{ serde_json::json, Value };
+use reqwest::{StatusCode, blocking::Client};
+use serde_json::{Value, json};
+
+pub mod common;
 
 #[test]
 fn test_get_rustaceans() {
+    // Setup
+    common::ensure_app_running();
     let client = Client::new();
-    let response = client.get("http://127.0.0.1:8000/rustaceans").send().unwrap();
+    let rustacean1 = common::create_test_rustacean(&client);
+    let rustacean2 = common::create_test_rustacean(&client);
 
+    // Test
+    let response = client
+        .get(format!("{}/rustaceans", common::APP_HOST))
+        .send()
+        .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
+    let json: Value = response.json().unwrap();
+    assert!(json.as_array().unwrap().contains(&rustacean1));
+    assert!(json.as_array().unwrap().contains(&rustacean2));
+
+    // Cleanup
+    common::delete_test_rustacean(&client, rustacean1);
+    common::delete_test_rustacean(&client, rustacean2);
 }
 
 #[test]
 fn test_create_rustacean() {
+    // Setup
+    common::ensure_app_running();
     let client = Client::new();
+    let rustacean: Value = common::create_test_rustacean(&client);
 
-    let response = client.post("http://127.0.0.1:8000/rustaceans")
-        .json(&json!({
+    // Test
+    assert_eq!(
+        rustacean,
+        json!({
+            "id": rustacean["id"],
             "name": "Sabbir Ahmed",
-            "email": "sabbirbogura285@gmail.com"
-        }))
-        .send()
-        .unwrap();
+            "email": "sabbirbogura285@gmail.com",
+            "created_at": rustacean["created_at"]
+        })
+    );
 
-    assert_eq!(response.status(), StatusCode::CREATED);
-
-    let rustacean: Value = response.json().unwrap();
-
-    assert_eq!(rustacean, json!({
-        "id": rustacean["id"],
-        "name": "Sabbir Ahmed",
-        "email": "sabbirbogura285@gmail.com",
-        "created_at": rustacean["created_at"]
-    }))
+    // Cleanup
+    common::delete_test_rustacean(&client, rustacean);
 }
 
 #[test]
 fn test_view_rustacean() {
+    // Setup
+    common::ensure_app_running();
     let client = Client::new();
+    let rustacean: Value = common::create_test_rustacean(&client);
 
-    let response = client.post("http://127.0.0.1:8000/rustaceans")
-        .json(&json!({
-            "name": "Sabbir Ahmed",
-            "email": "sabbirbogura285@gmail.com"
-        }))
+    // Test
+    let response = client
+        .get(format!(
+            "{}/rustaceans/{}",
+            common::APP_HOST,
+            rustacean["id"]
+        ))
         .send()
         .unwrap();
-
-    assert_eq!(response.status(), StatusCode::CREATED);
-
-    let rustacean: Value = response.json().unwrap();
-
-    let response = client.get(format!("http://127.0.0.1:8000/rustaceans/{}", rustacean["id"]))
-        .send()
-        .unwrap();
-    
     assert_eq!(response.status(), StatusCode::OK);
-
     let rustacean: Value = response.json().unwrap();
+    assert_eq!(
+        rustacean,
+        json!({
+            "id": rustacean["id"],
+            "name": "Sabbir Ahmed",
+            "email": "sabbirbogura285@gmail.com",
+            "created_at": rustacean["created_at"]
+        })
+    );
 
-    assert_eq!(rustacean, json!({
-        "id": rustacean["id"],
-        "name": "Sabbir Ahmed",
-        "email": "sabbirbogura285@gmail.com",
-        "created_at": rustacean["created_at"]
-    }))
+    // Cleanup
+    common::delete_test_rustacean(&client, rustacean);
 }
 
 #[test]
 fn test_update_rustacean() {
+    // Setup
+    common::ensure_app_running();
     let client = Client::new();
+    let rustacean: Value = common::create_test_rustacean(&client);
 
-    let response = client.post("http://127.0.0.1:8000/rustaceans")
-        .json(&json!({
-            "name": "Sabbir Ahmed",
-            "email": "sabbirbogura285@gmail.com"
-        }))
-        .send()
-        .unwrap();
-
-    assert_eq!(response.status(), StatusCode::CREATED);
-
-    let rustacean: Value = response.json().unwrap();
-
-    let response = client.put(format!("http://127.0.0.1:8000/rustaceans/{}", rustacean["id"]))
+    // Test
+    let response = client
+        .put(format!(
+            "{}/rustaceans/{}",
+            common::APP_HOST,
+            rustacean["id"]
+        ))
         .json(&json!({
             "name": "Ahmed",
             "email": "sabbirbogura285@gmail.com"
         }))
         .send()
         .unwrap();
-
     assert_eq!(response.status(), StatusCode::OK);
-
     let rustacean: Value = response.json().unwrap();
+    assert_eq!(
+        rustacean,
+        json!({
+            "id": rustacean["id"],
+            "name": "Ahmed",
+            "email": "sabbirbogura285@gmail.com",
+            "created_at": rustacean["created_at"]
+        })
+    );
 
-    assert_eq!(rustacean, json!({
-        "id": rustacean["id"],
-        "name": "Ahmed",
-        "email": "sabbirbogura285@gmail.com",
-        "created_at": rustacean["created_at"]
-    }))
+    // Cleanup
+    common::delete_test_rustacean(&client, rustacean);
 }
 
 #[test]
 fn test_delete_rustacean() {
+    // Setup
+    common::ensure_app_running();
+    let client = Client::new();
+    let rustacean: Value = common::create_test_rustacean(&client);
+
+    // Test
+    let response = client
+        .delete(format!(
+            "{}/rustaceans/{}",
+            common::APP_HOST,
+            rustacean["id"]
+        ))
+        .send()
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+}
+
+#[test]
+fn test_non_existing_rustacean_should_return_404() {
+    common::ensure_app_running();
     let client = Client::new();
 
-    let response = client.post("http://127.0.0.1:8000/rustaceans")
-        .json(&json!({
-            "name": "Sabbir Ahmed",
-            "email": "sabbirbogura285@gmail.com"
-        }))
+    let response = client
+        .get(format!("{}/rustaceans/{}", common::APP_HOST, 1))
         .send()
         .unwrap();
 
-    assert_eq!(response.status(), StatusCode::CREATED);
-
-    let rustacean: Value = response.json().unwrap();
-
-    let response = client.delete(format!("http://127.0.0.1:8000/rustaceans/{}", rustacean["id"]))
-        .send()
-        .unwrap();
-
-    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
 }

@@ -3,7 +3,7 @@ use diesel::pg::Pg;
 use diesel::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::schema::{crates, rustaceans};
+use crate::schema::{crates, roles, rustaceans, users, users_roles};
 
 #[derive(Debug, Queryable, Selectable, Serialize, Deserialize)]
 #[diesel(table_name = rustaceans)]
@@ -47,4 +47,53 @@ pub struct NewCrate {
     pub name: String,
     pub version: Option<String>,
     pub description: Option<String>,
+}
+
+#[derive(Queryable, Identifiable, Debug)]
+#[diesel(table_name = users)]
+pub struct User {
+    pub id: i32,
+    pub username: String,
+    pub password: String,
+    pub created_at: NaiveDateTime,
+}
+
+#[derive(Insertable)]
+#[diesel(table_name = users)]
+pub struct NewUser {
+    pub username: String,
+    pub password: String,
+}
+
+#[derive(Queryable, Identifiable, Debug)]
+#[diesel(table_name = roles)]
+pub struct Role {
+    pub id: i32,
+    pub code: String,
+    pub name: String,
+    pub created_at: NaiveDateTime,
+}
+
+#[derive(Insertable)]
+#[diesel(table_name = roles)]
+pub struct NewRole {
+    pub code: String,
+    pub name: String,
+}
+
+#[derive(Queryable, Associations, Identifiable, Debug)]
+#[diesel(belongs_to(User))]
+#[diesel(belongs_to(Role))]
+#[diesel(table_name = users_roles)]
+pub struct UserRole {
+    pub id: i32,
+    pub user_id: i32,
+    pub role_id: i32,
+}
+
+#[derive(Insertable)]
+#[diesel(table_name = users_roles)]
+pub struct NewUserRole {
+    pub user_id: i32,
+    pub role_id: i32,
 }
